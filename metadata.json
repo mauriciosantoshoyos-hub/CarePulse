@@ -1,0 +1,6 @@
+{
+  "name": "CarePulse",
+  "description": "Clean Android-ready medicine tracker with daily reminders, refill countdowns, dose activity logs, and a diabetes blood sugar & insulin log.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

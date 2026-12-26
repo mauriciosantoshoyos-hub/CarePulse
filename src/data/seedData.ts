@@ -1,0 +1,306 @@
+import type { CarePulseState, DiabetesEntry, DoseLogEntry, Medication } from '../types';
+import { DEFAULT_SETTINGS } from '../utils/backup';
+import { addDays, toDateKey } from '../utils/dateUtils';
+import { makeDoseKey } from '../utils/medicineLogic';
+
+export function createSeedState(referenceDate: Date = new Date()): CarePulseState {
+  const todayKey = toDateKey(referenceDate);
+  const d1 = addDays(todayKey, -1);
+  const d2 = addDays(todayKey, -2);
+  const d3 = addDays(todayKey, -3);
+  const d4 = addDays(todayKey, -4);
+
+  const medications: Medication[] = [
+    {
+      id: 'med_metformin',
+      name: 'Metformin',
+      dosage: '500 mg',
+      form: 'tablet',
+      doseQuantity: 1,
+      unitLabel: 'tablet',
+      times: ['08:00', '19:30'],
+      instructions: 'Take with meals to reduce stomach upset',
+      currentSupply: 34,
+      refillPackSize: 60,
+      refillAlertDays: 7,
+      lastRefillDate: addDays(todayKey, -13),
+      remindersEnabled: true,
+      active: true,
+      createdAt: `${addDays(todayKey, -30)}T08:00:00.000Z`,
+    },
+    {
+      id: 'med_lisinopril',
+      name: 'Lisinopril',
+      dosage: '10 mg',
+      form: 'tablet',
+      doseQuantity: 1,
+      unitLabel: 'tablet',
+      times: ['08:00'],
+      instructions: 'Take each morning with a full glass of water',
+      currentSupply: 4, // Triggers low-supply refill alert (4 days left <= 7)
+      refillPackSize: 30,
+      refillAlertDays: 7,
+      lastRefillDate: addDays(todayKey, -26),
+      remindersEnabled: true,
+      active: true,
+      createdAt: `${addDays(todayKey, -60)}T08:00:00.000Z`,
+    },
+    {
+      id: 'med_lantus',
+      name: 'Lantus SoloStar',
+      dosage: '18 units',
+      form: 'injection',
+      doseQuantity: 1,
+      unitLabel: 'dose',
+      times: ['21:30'],
+      instructions: 'Subcutaneous injection, rotate abdomen sites nightly',
+      currentSupply: 14,
+      refillPackSize: 30,
+      refillAlertDays: 5,
+      lastRefillDate: addDays(todayKey, -16),
+      remindersEnabled: true,
+      active: true,
+      createdAt: `${addDays(todayKey, -45)}T08:00:00.000Z`,
+    },
+    {
+      id: 'med_atorvastatin',
+      name: 'Atorvastatin',
+      dosage: '20 mg',
+      form: 'tablet',
+      doseQuantity: 1,
+      unitLabel: 'tablet',
+      times: ['21:30'],
+      instructions: 'Take at bedtime, with or without food',
+      currentSupply: 22,
+      refillPackSize: 30,
+      refillAlertDays: 7,
+      lastRefillDate: addDays(todayKey, -8),
+      remindersEnabled: true,
+      active: true,
+      createdAt: `${addDays(todayKey, -40)}T08:00:00.000Z`,
+    },
+    {
+      id: 'med_vitd3',
+      name: 'Vitamin D3',
+      dosage: '2000 IU',
+      form: 'capsule',
+      doseQuantity: 1,
+      unitLabel: 'capsule',
+      times: ['13:00'],
+      instructions: 'Take with lunch',
+      currentSupply: 46,
+      refillPackSize: 60,
+      refillAlertDays: 7,
+      lastRefillDate: addDays(todayKey, -14),
+      remindersEnabled: true,
+      active: true,
+      createdAt: `${addDays(todayKey, -20)}T08:00:00.000Z`,
+    },
+  ];
+
+  const log = (
+    med: Medication,
+    dateKey: string,
+    scheduledTime: string,
+    status: 'taken' | 'skipped' | 'missed',
+    loggedTime: string,
+    note?: string
+  ): DoseLogEntry => ({
+    id: makeDoseKey(med.id, dateKey, scheduledTime),
+    medicationId: med.id,
+    medicationName: med.name,
+    dosage: med.dosage,
+    dateKey,
+    scheduledTime,
+    status,
+    loggedAt: `${dateKey}T${loggedTime}:00`,
+    note,
+  });
+
+  const [metformin, lisinopril, lantus, atorvastatin, vitd3] = medications;
+
+  const doseLogs: DoseLogEntry[] = [
+    // Today morning taken (keeps lunch/evening/bedtime pending for instant testing!)
+    log(metformin, todayKey, '08:00', 'taken', '08:06'),
+    log(lisinopril, todayKey, '08:00', 'taken', '08:07'),
+
+    // Yesterday (4 taken, 1 missed)
+    log(metformin, d1, '08:00', 'taken', '08:12'),
+    log(lisinopril, d1, '08:00', 'taken', '08:12'),
+    log(vitd3, d1, '13:00', 'missed', '15:30', 'Left pillbox at home during lunch'),
+    log(metformin, d1, '19:30', 'taken', '19:45'),
+    log(lantus, d1, '21:30', 'taken', '21:32'),
+    log(atorvastatin, d1, '21:30', 'taken', '21:34'),
+
+    // 2 days ago (all taken)
+    log(metformin, d2, '08:00', 'taken', '08:04'),
+    log(lisinopril, d2, '08:00', 'taken', '08:04'),
+    log(vitd3, d2, '13:00', 'taken', '13:15'),
+    log(metformin, d2, '19:30', 'taken', '19:28'),
+    log(lantus, d2, '21:30', 'taken', '21:30'),
+    log(atorvastatin, d2, '21:30', 'taken', '21:31'),
+
+    // 3 days ago (1 skipped, rest taken)
+    log(metformin, d3, '08:00', 'taken', '08:18'),
+    log(lisinopril, d3, '08:00', 'taken', '08:18'),
+    log(vitd3, d3, '13:00', 'skipped', '13:05', 'Skipped on fasting lab day'),
+    log(metformin, d3, '19:30', 'taken', '19:40'),
+    log(lantus, d3, '21:30', 'taken', '21:35'),
+    log(atorvastatin, d3, '21:30', 'taken', '21:35'),
+
+    // 4 days ago (all taken)
+    log(metformin, d4, '08:00', 'taken', '07:58'),
+    log(lisinopril, d4, '08:00', 'taken', '07:59'),
+    log(vitd3, d4, '13:00', 'taken', '13:10'),
+    log(metformin, d4, '19:30', 'taken', '19:32'),
+    log(lantus, d4, '21:30', 'taken', '21:30'),
+    log(atorvastatin, d4, '21:30', 'taken', '21:30'),
+  ];
+
+  const diabetesLogs: DiabetesEntry[] = [
+    {
+      id: 'diab_1',
+      timestamp: `${todayKey}T07:45:00`,
+      dateKey: todayKey,
+      timeStr: '07:45',
+      glucoseMgdl: 112,
+      mealContext: 'fasting',
+      insulinUnits: 4,
+      insulinType: 'rapid',
+      insulinName: 'Humalog',
+      carbsGrams: 35,
+      note: 'Oatmeal with walnuts and berries',
+    },
+    {
+      id: 'diab_2',
+      timestamp: `${d1}T21:25:00`,
+      dateKey: d1,
+      timeStr: '21:25',
+      glucoseMgdl: 138,
+      mealContext: 'bedtime',
+      insulinUnits: 18,
+      insulinType: 'basal',
+      insulinName: 'Lantus',
+      note: 'Steady evening reading',
+    },
+    {
+      id: 'diab_3',
+      timestamp: `${d1}T19:15:00`,
+      dateKey: d1,
+      timeStr: '19:15',
+      glucoseMgdl: 194,
+      mealContext: 'post_meal',
+      insulinUnits: 6,
+      insulinType: 'rapid',
+      insulinName: 'Humalog',
+      carbsGrams: 58,
+      note: 'Pasta dinner — slightly above target',
+    },
+    {
+      id: 'diab_4',
+      timestamp: `${d1}T07:50:00`,
+      dateKey: d1,
+      timeStr: '07:50',
+      glucoseMgdl: 104,
+      mealContext: 'fasting',
+      insulinUnits: 4,
+      insulinType: 'rapid',
+      insulinName: 'Humalog',
+      carbsGrams: 30,
+    },
+    {
+      id: 'diab_5',
+      timestamp: `${d2}T21:30:00`,
+      dateKey: d2,
+      timeStr: '21:30',
+      glucoseMgdl: 126,
+      mealContext: 'bedtime',
+      insulinUnits: 18,
+      insulinType: 'basal',
+      insulinName: 'Lantus',
+    },
+    {
+      id: 'diab_6',
+      timestamp: `${d2}T13:45:00`,
+      dateKey: d2,
+      timeStr: '13:45',
+      glucoseMgdl: 148,
+      mealContext: 'post_meal',
+      insulinUnits: 5,
+      insulinType: 'rapid',
+      insulinName: 'Humalog',
+      carbsGrams: 42,
+    },
+    {
+      id: 'diab_7',
+      timestamp: `${d2}T07:40:00`,
+      dateKey: d2,
+      timeStr: '07:40',
+      glucoseMgdl: 98,
+      mealContext: 'fasting',
+      insulinUnits: 3,
+      insulinType: 'rapid',
+      insulinName: 'Humalog',
+    },
+    {
+      id: 'diab_8',
+      timestamp: `${d3}T16:10:00`,
+      dateKey: d3,
+      timeStr: '16:10',
+      glucoseMgdl: 66,
+      mealContext: 'pre_meal',
+      insulinUnits: null,
+      insulinType: 'none',
+      note: 'Mild low after brisk walk — took 15g glucose tabs',
+    },
+    {
+      id: 'diab_9',
+      timestamp: `${d3}T07:55:00`,
+      dateKey: d3,
+      timeStr: '07:55',
+      glucoseMgdl: 118,
+      mealContext: 'fasting',
+      insulinUnits: 4,
+      insulinType: 'rapid',
+      insulinName: 'Humalog',
+    },
+    {
+      id: 'diab_10',
+      timestamp: `${d4}T21:20:00`,
+      dateKey: d4,
+      timeStr: '21:20',
+      glucoseMgdl: 131,
+      mealContext: 'bedtime',
+      insulinUnits: 18,
+      insulinType: 'basal',
+      insulinName: 'Lantus',
+    },
+  ];
+
+  return {
+    medications,
+    doseLogs,
+    refillHistory: [
+      {
+        id: 'refill_seed_1',
+        medicationId: 'med_atorvastatin',
+        medicationName: 'Atorvastatin',
+        quantityAdded: 30,
+        refillDate: addDays(todayKey, -8),
+        note: '30-day pharmacy pickup',
+      },
+      {
+        id: 'refill_seed_2',
+        medicationId: 'med_metformin',
+        medicationName: 'Metformin',
+        quantityAdded: 60,
+        refillDate: addDays(todayKey, -13),
+        note: 'Mail-order 30-day refill',
+      },
+    ],
+    diabetesLogs,
+    settings: {
+      ...DEFAULT_SETTINGS,
+    },
+  };
+}
