@@ -550,6 +550,10 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
             </section>
           </div>
         )}
+
+        <p className="pt-2 border-t border-[#EEF3F1] text-[11px] text-[#647872] text-center">
+          CarePulse · Free and open-source software licensed under the GNU GPL v3.0
+        </p>
       </div>
     </BottomSheetModal>
   );
