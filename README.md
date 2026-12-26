@@ -1,6 +1,7 @@
 # CarePulse — Local Medicine & Diabetes Tracker
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-0F766E.svg)](./LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mauriciosarr)
 
 **CarePulse** is a privacy-first, 100% local, Android-installable (PWA) medication and diabetes tracker. All schedules, refill dates, dose activity logs, blood sugar readings, and insulin doses stay directly on your device using browser `localStorage`—with built-in validated **JSON backup, export, and import** so you always own your health data.
 
